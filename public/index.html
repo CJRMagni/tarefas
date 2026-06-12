@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">Tarefas ADM</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-view="board">
+        <span class="nav-icon">⊞</span> Quadro
+      </a>
+      <a href="#" class="nav-item" data-view="list">
+        <span class="nav-icon">≡</span> Lista
+      </a>
+      <a href="#" class="nav-item" data-view="chat">
+        <span class="nav-icon">💬</span> Chat
+        <span class="nav-badge" id="chat-badge" style="display:none">0</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <span class="user-name" id="user-name-sidebar">Usuário</span>
+        <span class="user-role">Membro</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="btn-icon" id="sidebar-toggle" aria-label="Menu">☰</button>
+      <h1 class="page-title" id="page-title">Quadro de Tarefas</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="btn-new-task">+ Nova Tarefa</button>
+      </div>
+    </header>
+
+    <!-- BOARD VIEW -->
+    <section class="view" id="view-board">
+      <div class="board-filters">
+        <select id="filter-status" class="filter-select">
+          <option value="">Todos os status</option>
+          <option value="aberto">Aberto</option>
+          <option value="pendente">Pendente</option>
+          <option value="vencido">Vencido</option>
+          <option value="resolvido">Resolvido</option>
+        </select>
+        <select id="filter-user" class="filter-select">
+          <option value="">Todos os responsáveis</option>
+        </select>
+        <input type="text" id="filter-search" class="filter-input" placeholder="Buscar tarefa...">
+      </div>
+
+      <div class="cards-grid" id="cards-grid">
+        <!-- Cards gerados via JS -->
+      </div>
+    </section>
+
+    <!-- LIST VIEW -->
+    <section class="view hidden" id="view-list">
+      <div class="list-table-wrap">
+        <table class="list-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Tipo</th>
+              <th>Status</th>
+              <th>% Concluído</th>
+              <th>Título</th>
+              <th>Responsável</th>
+              <th>Prazo</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="list-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CHAT VIEW -->
+    <section class="view hidden" id="view-chat">
+      <div class="chat-layout">
+        <div class="chat-contacts" id="chat-contacts">
+          <div class="chat-contacts-header">Conversas</div>
+          <!-- Contatos gerados via JS -->
+        </div>
+        <div class="chat-window" id="chat-window">
+          <div class="chat-empty">Selecione uma conversa</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: Nova tarefa / Editar tarefa -->
+  <div class="modal-overlay hidden" id="task-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Nova Tarefa</h2>
+        <button class="btn-icon modal-close" id="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="task-type">Tipo</label>
+            <select id="task-type" class="form-control">
+              <option value="Tarefa">Tarefa</option>
+              <option value="Projeto">Projeto</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-title">Título *</label>
+            <input id="task-title" type="text" class="form-control" placeholder="Título da tarefa">
+          </div>
+          <div class="form-group">
+            <label for="task-owner">Responsável</label>
+            <select id="task-owner" class="form-control">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-deadline">Prazo</label>
+            <input id="task-deadline" type="datetime-local" class="form-control">
+          </div>
+          <div class="form-group form-full">
+            <label for="task-desc">Descrição</label>
+            <textarea id="task-desc" class="form-control" rows="3" placeholder="Descreva a tarefa..."></textarea>
+          </div>
+        </div>
+
+        <!-- Subtarefas -->
+        <div class="subtasks-section">
+          <div class="subtasks-header">
+            <span>Subtarefas</span>
+            <button class="btn btn-sm" id="btn-add-subtask">+ Adicionar</button>
+          </div>
+          <div id="subtasks-list"></div>
+        </div>
+
+        <!-- Anexos -->
+        <div class="attachments-section">
+          <div class="attachments-header">
+            <span>Anexos</span>
+            <label class="btn btn-sm" for="attach-input">+ Arquivo</label>
+            <input type="file" id="attach-input" multiple style="display:none" accept="*/*">
+          </div>
+          <div id="attachments-list" class="attachments-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btn-cancel">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-task">Salvar Tarefa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Detalhes da tarefa -->
+  <div class="modal-overlay hidden" id="detail-modal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <span class="detail-type-badge" id="detail-type"></span>
+          <h2 id="detail-title"></h2>
+        </div>
+        <button class="btn-icon modal-close" id="detail-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div class="detail-main">
+            <p class="detail-desc" id="detail-desc"></p>
+
+            <div class="subtasks-section">
+              <div class="subtasks-header"><span>Subtarefas</span></div>
+              <div id="detail-subtasks"></div>
+            </div>
+
+            <div class="comments-section">
+              <div class="comments-header"><span>Comentários & Histórico</span></div>
+              <div id="comments-list" class="comments-list"></div>
+              <div class="comment-input-row">
+                <textarea id="comment-text" class="form-control" rows="2" placeholder="Escreva um comentário..."></textarea>
+                <div class="comment-actions">
+                  <select id="comment-status" class="form-control-sm">
+                    <option value="comentario">Comentar</option>
+                    <option value="pendente">Marcar Pendente</option>
+                    <option value="resolvido">Marcar Resolvido</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" id="btn-send-comment">Enviar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-sidebar">
+            <div class="detail-meta-item">
+              <span class="meta-label">Status</span>
+              <span class="meta-value status-badge" id="detail-status"></span>
+            </div>
+            <div class="detail-meta-item">
+              <span class="meta-label">Responsável</span>
+              <span class="meta-value" id="detail-owner"></span>
+            </div>
+            <div class="detail-meta-item">
+              <span class="meta-label">Prazo</span>
+              <span class="meta-value" id="detail-deadline"></span>
+            </div>
+            <div class="detail-meta-item">
+              <span class="meta-label">Progresso</span>
+              <div class="progress-bar">
+                <div class="progress-fill" id="detail-progress"></div>
+              </div>
+              <span class="meta-value" id="detail-percent"></span>
+            </div>
+
+            <div class="detail-attachments">
+              <div class="attachments-header">
+                <span>Anexos</span>
+                <label class="btn btn-sm" for="detail-attach-input">+ Arquivo</label>
+                <input type="file" id="detail-attach-input" multiple style="display:none">
+              </div>
+              <div id="detail-attachments-list" class="attachments-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT GLOBAL -->
+  <div class="alert-overlay hidden" id="alert-overlay">
+    <div class="alert-box">
+      <p id="alert-msg"></p>
+      <div class="alert-btns" id="alert-btns"></div>
+    </div>
+  </div>
+  <script src="env.js"></script>
+  <script src="js/app.js" type="module"></script>
+</body>
+</html>
