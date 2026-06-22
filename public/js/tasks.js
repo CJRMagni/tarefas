@@ -242,14 +242,19 @@ function addSubtaskRow(st = {}) {
   div.className = 'subtask-row';
   div.dataset.id = st.id || '';
   div.innerHTML = `
-    <input type="text" class="st-assunto" placeholder="Assunto" value="${escAttr(st.assunto || '')}">
-    <input type="text" class="st-tipo" placeholder="Tipo" value="${escAttr(st.tipo || '')}">
-    <select class="st-owner">
-      <option value="">Resp.</option>
-      ${allUsers.map(u => `<option value="${u.id}" ${st.owner_id === u.id ? 'selected' : ''}>${u.nome}</option>`).join('')}
-    </select>
-    <input type="datetime-local" class="st-prazo" value="${st.deadline ? st.deadline.slice(0,16) : ''}">
-    <button class="btn-icon" title="Remover">✕</button>
+    <div class="subtask-row__header">
+      <input type="text" class="st-assunto" placeholder="Assunto" value="${escAttr(st.assunto || '')}">
+      <button class="btn-icon" title="Remover">✕</button>
+    </div>
+    <div class="subtask-row__fields">
+      <input type="text" class="st-tipo" placeholder="Tipo">
+      <select class="st-owner">
+        <option value="">Responsável</option>
+        ${allUsers.map(u => `<option value="${u.id}" ${st.owner_id === u.id ? 'selected' : ''}>${u.nome}</option>`).join('')}
+      </select>
+      <input type="datetime-local" class="st-prazo" value="${st.deadline ? st.deadline.slice(0,16) : ''}">
+    </div>
+    <textarea class="st-descricao" placeholder="Descrição">${escAttr(st.descricao || '')}</textarea>
   `;
   div.querySelector('.btn-icon').addEventListener('click', () => div.remove());
   list.appendChild(div);
@@ -287,10 +292,11 @@ async function saveTask() {
   for (const row of rows) {
     const stPayload = {
       task_id:  taskId,
-      assunto:  row.querySelector('.st-assunto').value.trim(),
-      tipo:     row.querySelector('.st-tipo').value.trim(),
-      owner_id: row.querySelector('.st-owner').value || null,
-      deadline: row.querySelector('.st-prazo').value || null,
+      assunto:   row.querySelector('.st-assunto').value.trim(),
+      descricao: row.querySelector('.st-descricao').value.trim(),
+      tipo:      row.querySelector('.st-tipo').value.trim(),
+      owner_id:  row.querySelector('.st-owner').value || null,
+      deadline:  row.querySelector('.st-prazo').value || null,
       status:   'pendente',
     };
     if (!stPayload.assunto) continue;
@@ -349,7 +355,10 @@ async function openDetailModal(task) {
   const dSubs = document.getElementById('detail-subtasks');
   dSubs.innerHTML = (task.subtasks || []).map(st => `
     <div class="subtask-row">
-      <span style="flex:2">${escHtml(st.assunto)}</span>
+      <div style="flex:2;display:flex;flex-direction:column;gap:2px">
+        <span>${escHtml(st.assunto)}</span>
+        ${st.descricao ? `<span style="font-size:12px;color:var(--text-muted)">${escHtml(st.descricao)}</span>` : ''}
+      </div>
       <span style="flex:1;color:var(--text-muted)">${st.tipo || ''}</span>
       <span class="status-badge status-${st.status || 'pendente'}" style="flex-shrink:0">${st.status || 'pendente'}</span>
       <button class="btn btn-sm btn-ghost" onclick="window._resolveSubtask('${st.id}', '${task.id}')">${st.status === 'resolvido' ? '↩ Reabrir' : '✓ Resolver'}</button>

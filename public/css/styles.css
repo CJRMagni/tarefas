@@ -543,15 +543,38 @@ input, select, textarea { font-family: inherit; }
 
 .subtask-row {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  margin-bottom: 6px;
+  padding: 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  background: rgba(91,110,245,0.12);;
 }
 
+.subtask-row__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subtask-row__header .st-assunto {
+  flex: 1;
+  font-weight: 600;
+}
+
+.subtask-row__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.st-descricao {
+  width: 100%;
+  min-height: 60px;
+  resize: vertical;
+  box-sizing: border-box;
+}
 .subtask-row input[type="text"],
 .subtask-row select,
 .subtask-row input[type="datetime-local"] {
